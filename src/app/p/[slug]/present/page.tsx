@@ -92,7 +92,9 @@ export default async function PresentPage({
   if (!resolved || resolved.ballotCount === 0) {
     return (
       <main className="fixed inset-0 z-50 flex min-h-screen flex-col items-center justify-center gap-6 bg-black text-center text-white">
-        <div className="text-5xl font-bold text-[#cbd5e1]">まだ投票がありません</div>
+        <div className="text-5xl font-bold text-[#cbd5e1]">
+          {mode === "live" ? "まだ投票がありません" : "投票がありませんでした"}
+        </div>
         <a href={`/p/${slug}/results`} className="text-xl text-[#64748b] underline">
           結果ページへ戻る
         </a>
