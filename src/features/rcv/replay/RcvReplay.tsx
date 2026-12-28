@@ -9,7 +9,7 @@ import { orderRcvRows } from "@/features/rcv/presenter/rowOrder";
  * 開票のドラマを再生するモバイル向けリプレイ。
  *
  * 16:9投影用の RcvResultsPresenter と同じ設計判断（除外発表→票移動の2フェーズ、
- * 移動票はイエロー＋黒1.5px内枠、順位切れ行、過半数破線の追従、行は表示票数の降順で
+ * 移動票はイエロー＋黒1.5px内枠、移し先なし行、過半数破線の追従、行は表示票数の降順で
  * translateY 並べ替え、総ラウンド数のネタバレ禁止）を、px 基準の縦積みレイアウトに
  * 落とした兄弟実装。数字はすべて同一の tallyRcv 出力から導出する。
  *
@@ -206,7 +206,7 @@ export function RcvReplay({ options, tally, framed = true }: Props) {
   let caption: string;
   const elimName = name(round.elim);
   if (round.winner && winnerShown) {
-    caption = `「${name(round.winner)}」が有効票の過半数（${fmt(round.majority)}票）に到達。決定です。`;
+    caption = `「${name(round.winner)}」が集計対象の過半数（${fmt(round.majority)}票）に到達。決定です。`;
   } else if (ri === 0) {
     caption = round.winner
       ? "投票用紙の“1位”を集計しました。"
@@ -216,7 +216,7 @@ export function RcvReplay({ options, tally, framed = true }: Props) {
   } else {
     caption =
       `「${elimName}」の${fmt(round.moved)}票のうち${fmt(round.moved - round.toEx)}票が次の順位へ移りました（黄色）。` +
-      (round.toEx > 0 ? `${fmt(round.toEx)}票は順位切れになりました。` : "");
+      (round.toEx > 0 ? `${fmt(round.toEx)}票は移せる候補が残っていないため「移し先なし」になりました。` : "");
   }
 
   // 行の縦位置 = その時点で画面に見えている票数の降順（Presenter と同じ規則）。
@@ -436,10 +436,10 @@ export function RcvReplay({ options, tally, framed = true }: Props) {
           })}
         </div>
 
-        {/* 順位切れ（死票）行。扱いを隠さない。 */}
+        {/* 移し先なし（死票）行。扱いを隠さない。 */}
         <div className="mt-2 flex items-center gap-2 border-t border-dashed border-tm-gray-250 pt-2.5" style={{ height: ROW_H + 10 }}>
           <span className="w-[84px] flex-none text-right text-[12px] font-semibold text-tm-gray-500">
-            順位切れ
+            移し先なし
           </span>
           <div className="flex h-[16px] flex-1 overflow-hidden rounded-full bg-tm-gray-100">
             <div
