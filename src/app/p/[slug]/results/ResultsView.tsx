@@ -230,11 +230,12 @@ export default function ResultsView({ slug, title, options, result, ballotCount,
   const winR1 = winnerId ? (S.rounds[0].snap[winnerId] ?? 0) : 0;
   const winR1Pct = Math.round((winR1 / Math.max(1, S.total)) * 100);
   const winFinalPct = Math.round((winVotes / Math.max(1, S.total)) * 100);
-  // 最終ラウンドの有効票 = 総票数 − 順位切れ累計（過半数ラインの分母そのもの）。
-  // 部分順位を許すので順位切れが出る＝分母が縮む。勝者票を総票数比の%だけで見せると
-  // 「過半数なのに49%」に読めてしまうため、ヒーローでは分母（有効票）を明示する。
+  // 最終ラウンドの集計対象 = 総票数 − 移し先なし累計（過半数ラインの分母そのもの）。
+  // 部分順位を許すので移し先なしが出る＝分母が縮む。勝者票を総票数比の%だけで見せると
+  // 「過半数なのに49%」に読めてしまうため、ヒーローでは分母（集計対象）を明示する。
+  // 「有効票」と書くと残りが無効票だったように読めるので、画面では使わない。
   const finalValid = S.total - last.exhausted;
-  // 最後の1候補で決着した極端なケース（全票が順位切れ等）では過半数表記を避ける。
+  // 最後の1候補で決着した極端なケース（全票が移し先なし等）では過半数表記を避ける。
   const byMajority = finalValid > 0 && winVotes >= last.majority;
 
   // ── 受付中の途中経過（暫定・15秒ごとに自動更新）────
@@ -377,11 +378,24 @@ export default function ResultsView({ slug, title, options, result, ballotCount,
             <Users size={14} />
             {fmt(ballotCount)}人が投票
           </span>
-          <span className="whitespace-nowrap">
-            {byMajority
-              ? `有効票${fmt(finalValid)}票の過半数${fmt(winVotes)}票で決定`
-              : `有効票の${winFinalPct}%が当選者に届きました`}
-          </span>
+          {byMajority ? (
+            <>
+              <span className="whitespace-nowrap">過半数（{fmt(last.majority)}票）に達して決定</span>
+              {/* 狭い画面では「・」の位置で折り返す（1行に固定するとはみ出す）。 */}
+              <span className="text-center">
+                {last.exhausted > 0 ? (
+                  <>
+                    <span className="inline-block">（最終ラウンドの集計対象{fmt(finalValid)}票・</span>
+                    <span className="inline-block">移し先なし{fmt(last.exhausted)}票）</span>
+                  </>
+                ) : (
+                  `（集計対象${fmt(finalValid)}票）`
+                )}
+              </span>
+            </>
+          ) : (
+            <span className="whitespace-nowrap">全投票の{winFinalPct}%が当選者に集まりました</span>
+          )}
         </span>
       </div>
 

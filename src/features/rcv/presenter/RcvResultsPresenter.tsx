@@ -21,7 +21,7 @@ import { BrandMark } from "@/components/Brand";
  *
  * party で確定済みの設計判断（変更しないこと）:
  * - 移動中の票はイエロー＋黒1.5px内枠（赤は警告感、薄色は大会場で視認性が落ちるため不可）
- * - チャート最下部に「順位切れ」グレー行、過半数破線は有効票の縮小に追従して左へ動く
+ * - チャート最下部に「移し先なし」グレー行、過半数破線は集計対象の縮小に追従して左へ動く
  * - 比較スライドの死票定義は「当選者に届いた票」ベース
  * - 行は「その時点の表示票数」の降順で常に並べ替える。DOMの並びとkeyは S.order のまま
  *   固定し、translateY だけを遷移させて行を滑らせる。
@@ -487,7 +487,7 @@ function OpeningSlide({ title }: { title: string }) {
   );
 }
 
-/* ── ラウンド（除外発表→票移動の2フェーズ・過半数ライン・順位切れ行） ──── */
+/* ── ラウンド（除外発表→票移動の2フェーズ・過半数ライン・移し先なし行） ──── */
 function RoundSlide({
   S,
   ri,
@@ -514,6 +514,8 @@ function RoundSlide({
   const p1 = phase >= 1;
   const trans = skipped ? undefined : `width ${barDur}s ${EASE}`;
   const majorityShown = p1 ? round.majority : prev ? prev.majority : round.majority;
+  // 過半数ラインの分母（総票数 − 移し先なし累計）。ラインと同じタイミングで切り替える。
+  const countedShown = S.total - (p1 || !prev ? round.exhausted : prev.exhausted);
 
   // 過半数ライン: 候補名列(15cqw)+gap(1cqw) から右のバー領域内での位置。
   const maxV = Math.max(1, S.maxV);
@@ -536,12 +538,12 @@ function RoundSlide({
   const elimName = name(round.elim);
   if (round.winner && winnerShown) {
     roundKicker = "過半数に到達";
-    roundNote = `「${name(round.winner)}」が有効票の過半数（${fmt(round.majority)}票）に到達しました。これで決定です。`;
+    roundNote = `「${name(round.winner)}」が集計対象の過半数（${fmt(round.majority)}票）に到達しました。これで決定です。`;
   } else if (ri === 0) {
     roundKicker = "“1位”票の集計";
     roundNote = round.winner
       ? `みなさんの投票用紙の“1位”を集計しました。`
-      : `みなさんの投票用紙の“1位”を集計しました。過半数（有効票の50%超＝${fmt(round.majority)}票）に届いた候補はまだありません。ここから、最下位の候補を1つずつ除外していきます。`;
+      : `みなさんの投票用紙の“1位”を集計しました。過半数（全投票の50%超＝${fmt(round.majority)}票）に届いた候補はまだありません。ここから、最下位の候補を1つずつ除外していきます。`;
   } else if (!p1) {
     roundKicker = "最下位の除外";
     roundNote = `最下位の「${elimName}」（${fmt(round.moved)}票）を除外します。それぞれの投票用紙の“次の順位”へ票を移します。`;
@@ -550,12 +552,12 @@ function RoundSlide({
     const moved = `「${elimName}」の${fmt(round.moved)}票のうち、${fmt(round.moved - round.toEx)}票が次の順位の候補へ移りました（黄色い部分）。`;
     const exPart =
       round.toEx > 0
-        ? `${fmt(round.toEx)}票は次の順位が書かれておらず「順位切れ」になり、過半数ラインが少し左へ動きました。`
+        ? `${fmt(round.toEx)}票は移せる候補が残っていないため「移し先なし」になり、過半数ラインが少し左へ動きました。`
         : "";
     roundNote = moved + exPart;
   }
 
-  // 順位切れ行の値。
+  // 移し先なし行の値。
   const exBefore = prev ? prev.exhausted : 0;
   const exNow = round.exhausted;
   const toEx = round.toEx;
@@ -584,7 +586,7 @@ function RoundSlide({
       </div>
 
       <div style={{ position: "relative", paddingTop: "2.2cqw" }}>
-        {/* 過半数ライン（有効票の縮小に追従して左へ動く） */}
+        {/* 過半数ライン（集計対象の縮小に追従して左へ動く） */}
         <div
           style={{
             position: "absolute",
@@ -610,7 +612,7 @@ function RoundSlide({
             whiteSpace: "nowrap",
           }}
         >
-          過半数 {fmt(majorityShown)} 票（有効票）
+          過半数 {fmt(majorityShown)}票（集計対象 {fmt(countedShown)}票）
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: ".8cqw" }}>
@@ -778,7 +780,7 @@ function RoundSlide({
           })}
           </div>
 
-          {/* 順位切れ（死票）行。扱いを隠さないのが本ツールの誠実さの要。 */}
+          {/* 移し先なし（死票）行。扱いを隠さないのが本ツールの誠実さの要。 */}
           <div
             style={{
               borderTop: "1px dashed var(--tm-gray-250)",
@@ -800,7 +802,7 @@ function RoundSlide({
                 color: "var(--tm-gray-500)",
               }}
             >
-              順位切れ
+              移し先なし
             </span>
             <div
               style={{
@@ -1084,7 +1086,7 @@ function CompareSlide({ winR1Pct, winFinalPct }: { winR1Pct: number; winFinalPct
           <span style={{ display: "flex", flexDirection: "column", gap: ".4cqw" }}>
             <b style={{ ...JP_DISPLAY, fontSize: "2.2cqw", lineHeight: 1.4, letterSpacing: ".02em" }}>一部の強い支持だけでは、当選できない</b>
             <span style={{ fontSize: "1.65cqw", lineHeight: 1.7, color: "var(--tm-gray-700)" }}>
-              当選には有効票の過半数が必要なため、幅広く「2位でもいい」と支持される候補が選ばれます。
+              当選には集計対象の過半数が必要なため、幅広く「2位でもいい」と支持される候補が選ばれます。
             </span>
           </span>
         </div>
